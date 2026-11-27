@@ -123,8 +123,8 @@ int main(void)
 		if (r < 0) break;
 		if (r == 0 || !ev.value) continue;
 		if (nzk_leave(ev.key)) break;
-		if (ev.key == KEY_TAB) { tab = (tab + 1) % N(tabs); continue; }
-		if (tab == 0 && ev.key == KEY_ENTER) { if (open_screen(menu.sel) < 0) break; continue; }
+		if (ev.key == KEY_TAB) { if (ev.value == 1) tab = (tab + 1) % N(tabs); continue; }   /* held keys only move */
+		if (tab == 0 && ev.key == KEY_ENTER && ev.value == 1) { if (open_screen(menu.sel) < 0) break; continue; }
 		nzk_list_move(tab == 0 ? &menu : tab == 1 ? &list : &fl, nzk_nav(ev.key), rows);
 	}
 	nzui_quit();

@@ -147,7 +147,9 @@ int nzk_options(const char *title, const struct nzk_option *o, int n, int *sel);
 void nzk_progress(const char *title, const char *l1, const char *l2, int permille, const char *hints);
 
 /* ---- leaving the top level: Q at once, Esc twice within 2.5 s ---- */
-int nzk_leave(int key);         /* 1: leave now.  While waiting for the second Esc, nzk_footer() says so. */
+/* 1: leave now.  While waiting for the second Esc, nzk_footer() says so.  A held key (a
+ * repeat, as nzk_wait() last saw it) never leaves. */
+int nzk_leave(int key);
 
 #ifdef NZUI_KIT_IMPLEMENTATION
 #include <dirent.h>
@@ -161,7 +163,7 @@ int nzk_leave(int key);         /* 1: leave now.  While waiting for the second E
 
 void (*nzk_flush_fn)(void) = nzui_flush;
 int  (*nzk_poll_fn)(struct nzui_event *, int) = nzui_poll;
-int nzk_scrolling, nzk_shift;
+int nzk_scrolling, nzk_shift; static int nzk__last_value = 1;   /* of the last key event: 1 press, 2 repeat */
 static int nzk__idle_ok = 1, nzk__screen_off; static double nzk__last_key, nzk__esc_until;
 
 static double nzk__now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
@@ -221,6 +223,7 @@ int nzk_wait(struct nzui_event *ev, int timeout_ms)
 #endif
 		return r;
 	}
+	nzk__last_value = ev->value;
 	if (ev->key == KEY_LEFTSHIFT || ev->key == KEY_RIGHTSHIFT) nzk_shift = ev->value != 0;
 	if (ev->key == KEY_GRAVE) ev->key = KEY_ESC;
 	if (ev->key == KEY_KPENTER) ev->key = KEY_ENTER;
@@ -587,6 +590,7 @@ void nzk_scrollbar(int x, int y, int h, int top, int n, int rows)
 /* ---- whole screens ---- */
 int nzk_leave(int key)
 {
+	if ((key == KEY_Q || key == KEY_ESC) && nzk__last_value == 2) return 0;   /* a held key never leaves */
 	if (key == KEY_Q) return 1;
 	if (key != KEY_ESC) { nzk__esc_until = 0; return 0; }
 	if (nzk__now() < nzk__esc_until) return 1;
@@ -735,7 +739,7 @@ int nzk_options(const char *title, const struct nzk_option *o, int n, int *sel)
 		nav = nzk_nav(ev.key);
 		if (nav == NZK_NAV_UP || nav == NZK_NAV_DOWN) nzk_list_move(&l, nav, rows);
 		else if (nav == NZK_NAV_PGUP) { if (o[l.sel].change) o[l.sel].change(l.sel, -1); }
-		else if (nav == NZK_NAV_PGDN || ev.key == KEY_ENTER || ev.key == KEY_SPACE) { if (o[l.sel].change) o[l.sel].change(l.sel, 1); }
+		else if (nav == NZK_NAV_PGDN || ((ev.key == KEY_ENTER || ev.key == KEY_SPACE) && ev.value == 1)) { if (o[l.sel].change) o[l.sel].change(l.sel, 1); }
 		else if (ev.value == 1 && (ev.key == KEY_ESC || ev.key == KEY_BACKSPACE || ev.key == KEY_O || ev.key == KEY_Q)) return 0;
 	}
 }

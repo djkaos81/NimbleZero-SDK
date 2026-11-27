@@ -14,7 +14,8 @@ one cell between the battery and the clock. Kit fixes 2026-11-27: `nzui_poll` re
 keyboards only when the set of input devices changes (checked at most every 2 s); a path
 line and a list under a tab row (`nzk_subline_at`, `NZK_TAB_SUB_Y`, `NZK_TAB_LIST_Y`,
 `NZK_TAB_ROWS`); `tools/nz-mkdeb` writes the Store's name (`NZ-Title`), `Section` and
-`Description`.** It writes down what the launcher (v0.1.0)
+`Description`. Changed 2026-11-27 (owner): the Cardputer's keyboard repeats held keys
+(from image dev20); `nzk_leave` ignores repeats.** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -195,7 +196,10 @@ Two kinds. A screen uses one of them.
   is typed they are letters and nothing else; such a screen moves with the real arrow keys (Fn).
 - Digits are free for an app's functions (key bar). Other letters are the app's own. Do not give the letters above another meaning on a
   screen where the standard meaning could be expected.
-- A key that is held down repeats for moving; it never confirms, deletes or leaves.
+- A key that is held down repeats for moving; it never confirms, deletes or leaves. The
+  keyboard repeats like a PC's (from image dev20: after 250 ms, about 30 times a second);
+  a repeat arrives as an event with value 2. Act on value 1 only for anything but moving
+  (`nzk_leave`, the kit's questions and `nz-pick` already do).
 - Ctrl+Alt+Backspace belongs to the launcher (it ends the app).
 
 ## Standard screens
