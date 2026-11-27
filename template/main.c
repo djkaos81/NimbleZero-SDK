@@ -19,7 +19,7 @@ int main(void)
 		snprintf(line, sizeof(line), "counter: %d", n);
 		/* positions from the kit's measures, never literal numbers (STYLE.md, Text) */
 		nzk_text(4, NZK_TITLE_H + 4 * nzui_ch, NZK_HI, NZK_COLS - 1, line);
-		nzk_footer("F/X:change  Esc:back");
+		nzk_footer("F/X:change  \u238B:back");
 		nzk_end();
 		r = nzk_wait(&ev, nzk_timeout());
 		if (r < 0) break;

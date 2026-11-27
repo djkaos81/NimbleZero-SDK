@@ -9,7 +9,8 @@ Status: first version, 2026-11-21; **changed 2026-11-25 (owner): tabs get a row 
 own; the title bar holds the app's name only, also on the page of one item; the help text
 for the selected entry is the line above the footer. Changed 2026-11-27 (owner): one
 sans-serif system font, all text is Unicode, measures follow the font's cell (section
-Text).** It writes down what the launcher (v0.1.0)
+Text); footers show keys as symbols (↵ ⇥ ⎋ ...); the title bar shows Bluetooth and Wi-Fi;
+one cell between the battery and the clock.** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -60,10 +61,12 @@ Decided 2026-11-27 (owner), in images from dev18:
   `NZK_FOOT_H`, `NZK_LIST_Y`, `NZK_FOOT_Y`. Today they give the numbers in this guide
   (8x8 cell, 40 columns, rows of 10). A larger system font may come later; an app written
   this way then needs no change of its layout code, only a look at screens that are full.
-- **Key symbols (draft, not yet in footers):** the font has our own symbols for keys:
-  ↵ Enter, ⇥ Tab, ⇤ Shift+Tab, ⌫ Backspace, ⎋ Esc, ␣ Space, ⇧ Shift, ⌃ Ctrl, ⌥ Opt,
-  ⇞ ⇟ Page up/down, and the arrows ← ↑ → ↓. The font test (last page) shows them in
-  example footers. Footers keep the written key names until the owner decides.
+- **Key symbols:** the font has our own symbols for keys: ↵ Enter, ⇥ Tab, ⇤ Shift+Tab,
+  ⌫ Backspace, ⎋ Esc, ␣ Space, ⇧ Shift, ⌃ Ctrl, ⌥ Opt, ⇞ ⇟ Page up/down, and the
+  arrows ← ↑ → ↓. Footers use them (section Footer). Letter keys stay letters.
+- **Status icons** (Private Use Area of the font, for the title bar): Wi-Fi U+E010 (on,
+  not connected) and U+E011-E014 (connected, signal weak to excellent); Bluetooth U+E020
+  (on) and U+E021 (connected). Drawn by the kit; see Title bar.
 
 ## Colours
 
@@ -94,10 +97,17 @@ Use the names; do not invent numbers for the same purpose.
   The item's name is the first line of the body, as a heading.
 - **Nothing but the name goes at the left of the title bar.** Sections are not shown here
   (until 2026-11-25 they were); they have their own row, see Tabs.
-- Always at the right: **battery, then clock**. Clock `HH:MM`, 4 pixels from the right edge.
-  Battery: outline with a fill in proportion and the level in per cent; while charging, a
-  lightning bolt across the outline. It starts 14 characters from the right edge. No fuel gauge: no battery, clock only.
-- An app may put one short text (a version, a count) left of the battery.
+- Always at the right, from right to left: **clock, battery, Wi-Fi, Bluetooth**.
+  - Clock `HH:MM`, 4 pixels from the right edge.
+  - Battery: its level in per cent, one cell left of the clock; left of that the icon, an
+    outline with a fill in proportion. While charging, a lightning bolt crosses the
+    outline. No fuel gauge: no battery.
+  - Wi-Fi, 4 pixels left of the battery: **not shown when Wi-Fi is off**. On but not
+    connected: a grey fan with an x. Connected: the fan with its signal, weak to excellent,
+    as white arcs over grey ones (0 to 3 arcs above the dot).
+  - Bluetooth, 4 pixels further left: **not shown when Bluetooth is off** (or there is no
+    adapter). On: the rune in grey. Connected: the rune in white with a dot at each side.
+- An app may put one short text (a version, a count) left of these.
 
 ## Tabs
 
@@ -119,13 +129,16 @@ Use the names; do not invent numbers for the same purpose.
 - 11 pixels high (`NZK_FOOT_H`), text at `NZK_FOOT_TY`, at most 39 cells.
 - The footer is for key hints only. Status, details and errors go into the body.
 - Form: `Key:action`, two spaces between entries, most important first:
-  `Enter:open  Tab:next  O:options  H:keys`. Lower-case actions, key names as printed.
+  `↵:open  ⇥:next  O:options  H:keys`. Lower-case actions. Keys with a symbol are
+  written with it (↵ ⎋ ⇥ ⇤ ⌫ ␣ ← ↑ → ↓); letters as printed on the key. The kit also shows
+  a key name it is given (`Enter:open`) as its symbol, and shows names when the system font
+  is missing.
 - An app with many functions may use a **key bar** instead (`nzk_keybar`): one short label
   per function, labels touching, the first character of each is its key and is yellow:
   `Help2Usr3View4Edit5Cp6Mv7Mkdir8DelOption`. Digits are for functions, a letter where the
   key is a standard one (H, O).
 - A screen that waits for any key says `Press a key`.
-- While the app waits for the second Esc: `Press Esc again to leave`.
+- While the app waits for the second Esc: `Press ⎋ again to leave`.
 
 ## Lists
 
@@ -150,8 +163,7 @@ Two kinds. A screen uses one of them.
   app; in Options, what the setting does) is one grey line **directly above the footer**
   (y = 149), with a 1-pixel line in `NZK_FOOT` over it. A help text that is too long rests
   for a second and then moves sideways; it starts from its beginning when another entry is
-  selected. (Until 2026-11-25 it stood under the title. The kit's `nzk_options` still
-  draws it there; `nz-pick` follows the new rule.)
+  selected (`nzk_helpline`; until 2026-11-25 it stood under the title).
 - A list may be divided by headings (`NZK_LINK`, at the left edge, cannot be selected) and
   may carry lines of text between its rows (`NZK_TEXT2`, cannot be selected).
 - Two lists side by side: the one with the keys shows its selected row as above; the
@@ -185,13 +197,13 @@ Two kinds. A screen uses one of them.
 | Screen | Kit call | Look |
 |---|---|---|
 | Message | `nzk_message` | title; one white and one grey line at y = 50 and 64; `Press a key` |
-| Question | `nzk_confirm` | the same, footer `Enter:<action>  Esc:cancel`. Name the action (`delete`), not "OK". |
-| Question with several answers | `nzk_ask` | the same, one footer entry per answer: `Enter:replace S:skip A:all Esc:cancel` |
-| Pick one | `nzk_pick` | compact list under the title; `Enter:choose  Esc:back` |
-| Text input | `nzk_input` | prompt, framed field, yellow cursor; `Enter:OK  Esc:cancel` |
-| Options | `nzk_options` | compact list: name left, value right in `NZK_LINK`; help for the selected setting above the footer; `Z/C or Enter:change  Esc:back`. Changes apply at once; the app saves them on leaving. |
+| Question | `nzk_confirm` | the same, footer `↵:<action>  ⎋:cancel`. Name the action (`delete`), not "OK". |
+| Question with several answers | `nzk_ask` | the same, one footer entry per answer: `↵:replace  S:skip  A:all  ⎋:cancel` |
+| Pick one | `nzk_pick` | compact list under the title; `↵:choose  ⎋:back` |
+| Text input | `nzk_input` | prompt, framed field, yellow cursor; `↵:OK  ⎋:cancel` |
+| Options | `nzk_options` | compact list: name left, value right in `NZK_LINK`; help for the selected setting above the footer; `Z/C/↵:change  ⎋:back`. Changes apply at once; the app saves them on leaving. |
 | Key overview | `nzk_help` | up to 12 lines of `NZK_TEXT2`; version at the right of the title |
-| Progress | `nzk_progress` | two lines and a yellow bar; footer `Esc:cancel` if it can be cancelled |
+| Progress | `nzk_progress` | two lines and a yellow bar; footer `⎋:cancel` if it can be cancelled |
 
 Shell scripts get the same screens from `nz-pick`: a list (with `-T` and `-a` a tab row,
 with `-o` a list of settings), `--message`, `--confirm`, and `--progress`, which shows
@@ -226,8 +238,8 @@ only, because its fonts are the Linux kernel's, under GPL-2.0).
   Ctrl+H keys.
 - **Esc opens a menu** (a "pick one" screen) that lists every command, so nothing has to
   be remembered. Esc again closes it. Esc never leaves such an app by itself.
-- Footer: the same form as elsewhere, `Ctrl+S:save  Ctrl+F:find  Esc:menu`.
-- Leaving with unsaved changes asks: `Enter:save  D:don't save  Esc:back`.
+- Footer: the same form as elsewhere, `Ctrl+S:save  Ctrl+F:find  ⎋:menu`.
+- Leaving with unsaved changes asks: `↵:save  D:don't save  ⎋:back`.
 - Title: the file's name, `*` in front while there are unsaved changes; position at the
   right as `line:column`.
 - Cursor: a `NZK_HI` bar under the character. Selected text: `NZK_BAR` background.
@@ -254,7 +266,7 @@ only, because its fonts are the Linux kernel's, under GPL-2.0).
 - **Fn+H** (the key code KEY_HELP; also Ctrl+Alt+H) opens the app's menu. Proposed as the
   menu key for any future app that has to pass all ordinary keys on.
 - While scrolled back the footer appears with the standard keys:
-  `F/X:line  Z/C:page  Esc:back`.
+  `F/X:line  Z/C:page  ⎋:back`.
 
 ### Open questions for the owner
 

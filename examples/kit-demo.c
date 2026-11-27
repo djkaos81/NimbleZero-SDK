@@ -48,8 +48,8 @@ static int open_screen(int k)
 {
 	static const char *const picks[] = { "Small", "Medium", "Large" };
 	static const char *const keys[] = {
-		"F/X  previous / next entry", "Z/C  page up / down", "Enter  open", "Tab  next section",
-		"Esc  back; twice: leave", "Q  leave",
+		"F/X  previous / next entry", "Z/C  page up / down", "\u21B5  open", "\u21E5  next section",
+		"\u238B  back; twice: leave", "Q  leave",
 	};
 	static const struct nzk_option opts[] = {
 		{ "Brightness", "how bright the screen is", v_bright, c_bright },
@@ -61,7 +61,7 @@ static int open_screen(int k)
 	switch (k) {
 	case 0: return nzk_message("Kit demo", "This is a message.", "The second line is grey.");
 	case 1: return nzk_confirm("Kit demo", "Delete notes.txt?", "It cannot be brought back.", "delete") < 0 ? -1 : 0;
-	case 2: return nzk_ask("Kit demo", "notes.txt exists.", "Replace it?", "Enter:replace S:skip A:all Esc:cancel", answer_keys, 3) < 0 ? -1 : 0;
+	case 2: return nzk_ask("Kit demo", "notes.txt exists.", "Replace it?", "\u21B5:replace  S:skip  A:all  \u238B:cancel", answer_keys, 3) < 0 ? -1 : 0;
 	case 3: return nzk_pick("Size", picks, N(picks), &sel) < 0 ? -1 : 0;
 	case 4: return nzk_input("Kit demo", "Your name:", name, sizeof(name)) < 0 ? -1 : 0;
 	case 5: return nzk_options("Options", opts, N(opts), &o);
@@ -91,14 +91,14 @@ int main(void)
 			nzk_list_fit(&menu, rows);
 			for (int i = 0; i < rows && menu.top + i < menu.n; i++)
 				nzk_menu_row(y0 + i * NZK_MENU_ROW_H, menu.top + i == menu.sel, screens[menu.top + i][0], screens[menu.top + i][1]);
-			nzk_footer("Enter:open  Tab:next  Esc:back");
+			nzk_footer("\u21B5:open  \u21E5:next  \u238B:back");
 		} else {
 			int y0 = NZK_SUB_Y + NZK_TABS_H; rows = (NZK_FOOT_Y - 1 - y0) / NZK_ROW_H;
 			nzk_list_fit(&list, rows);
 			for (int i = 0; i < rows && list.top + i < list.n; i++)
 				nzk_row(0, y0 + i * NZK_ROW_H, nzui_w - 3, list.top + i == list.sel, NZK_TEXT, NULL, texts[list.top + i][0], texts[list.top + i][1]);
 			nzk_scrollbar(nzui_w - 2, y0 - 1, rows * NZK_ROW_H, list.top, list.n, rows);
-			nzk_footer("Tab:next  Esc:back");
+			nzk_footer("\u21E5:next  \u238B:back");
 		}
 		nzk_end();
 		r = nzk_wait(&ev, nzk_timeout());

@@ -17,7 +17,7 @@
  *     nzk_begin();                          clear, reset the "something is scrolling" flag
  *     nzk_title("Files", NULL);             the app's name; nzk_tabrow(names, n, active) under it
  *     ... nzk_subline(), nzk_row() / nzk_menu_row(), nzk_scrollbar() ...
- *     nzk_footer("Enter:open  O:options");
+ *     nzk_footer("↵:open  O:options");
  *     nzk_end();                            show it
  *     r = nzk_wait(&ev, nzk_timeout());     1 key, 0 nothing, -1 leave
  *
@@ -25,7 +25,7 @@
  * nzk_poll_fn; everything in here goes through them.
  *
  * Environment (tests, screenshots): NZK_BATTERY="85" or "85+" (level, + charging),
- * NZK_CLOCK="12:34".
+ * NZK_CLOCK="12:34", NZK_WIFI="off", "on" or "0".."3" (signal), NZK_BT="off", "on" or "conn".
  */
 #ifndef NZUI_KIT_H
 #define NZUI_KIT_H
@@ -62,6 +62,7 @@
 #define NZK_BAR_TY     ((NZK_TITLE_H - nzui_ch) / 2) /* 2: text inside the title bar and the tab row, from their top */
 #define NZK_FOOT_Y     (nzui_h - NZK_FOOT_H)         /* 159: top of the footer */
 #define NZK_FOOT_TY    (NZK_FOOT_Y + 2)              /* 161: footer text */
+#define NZK_HELP_Y     (NZK_FOOT_Y - NZK_ROW_H)      /* 149: help line for the selected entry, above the footer */
 #define NZK_ROWS       ((nzui_h - NZK_LIST_Y - NZK_FOOT_H - 1) / NZK_ROW_H)           /* 13 */
 #define NZK_MENU_ROWS  ((nzui_h - NZK_MENU_Y + 1 - NZK_FOOT_H - 1) / NZK_MENU_ROW_H)  /* 8 */
 
@@ -96,7 +97,15 @@ void nzk_tabrow(const char *const *names, int n, int active);
  * that older apps still build. */
 void nzk_tabs(const char *const *names, int n, int active);
 void nzk_subline(const char *s, int keep_end);                  /* keep_end: show the end of a long path */
-void nzk_footer(const char *hints);                             /* "Enter:open  O:options" */
+/* Key hints: "↵:open  ⇥:next  O:options".  Keys with a symbol in the system font are
+ * written with it (↵ Enter, ⎋ Esc, ⇥ Tab, ⇤ Shift+Tab, ⌫ Backspace, ␣ Space, ← ↑ → ↓);
+ * a key name ("Enter:open") is shown as its symbol too.  Without the font file the
+ * names are shown instead. */
+void nzk_footer(const char *hints);
+/* The help line for the selected entry, above the footer (y NZK_HELP_Y), with a line over
+ * it.  Too long: it rests for a second, then moves sideways; it starts again whenever
+ * `id` (say, the selected index) changes.  A list above it ends at NZK_HELP_Y - 3. */
+void nzk_helpline(const char *s, int id);
 /* Footer of an app with many functions: one label per function, the first character of
  * each is its key and is drawn highlighted ("Help", "2Usr", "5Cp").  Cells touch; 40 columns. */
 void nzk_keybar(const char *const *labels, int n);
@@ -137,6 +146,7 @@ int nzk_leave(int key);         /* 1: leave now.  While waiting for the second E
 
 #ifdef NZUI_KIT_IMPLEMENTATION
 #include <dirent.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -288,18 +298,99 @@ static int nzk__battery(int *chg)
 	return cap;
 }
 /* battery and clock at the right of the title bar; returns the x where they begin */
+/* Wi-Fi: -1 off (nothing shown), 0 on but not connected, 1 connected; *lvl 0-3 signal.
+ * Bluetooth: -1 off or no adapter, 0 on, 1 connected.  Read at most every 2 s.
+ * NZK_WIFI="off", "on" or "0".."3" and NZK_BT="off", "on" or "conn" replace them (tests). */
+static int nzk__wifi(int *lvl)
+{
+	static double next; static int st = -1, lv; const char *e = getenv("NZK_WIFI"); double now = nzk__now();
+	if (e) { *lvl = *e >= '0' && *e <= '3' ? *e - '0' : 0; return !strcmp(e, "off") ? -1 : !strcmp(e, "on") ? 0 : 1; }
+	if (now >= next) {
+		DIR *d = opendir("/sys/class/net"); struct dirent *de; char p[300], ifc[256] = "", line[256];
+		next = now + 2; st = -1; lv = 0;
+		while (d && (de = readdir(d))) {
+			struct stat sb;
+			snprintf(p, sizeof(p), "/sys/class/net/%.64s/wireless", de->d_name);
+			if (de->d_name[0] != '.' && !stat(p, &sb)) { snprintf(ifc, sizeof(ifc), "%.64s", de->d_name); break; }
+		}
+		if (d) closedir(d);
+		if (ifc[0]) {
+			FILE *f; long fl;
+			snprintf(p, sizeof(p), "/sys/class/net/%s/flags", ifc);
+			f = fopen(p, "r"); fl = 0;
+			if (f) { if (fscanf(f, "%li", &fl) != 1) fl = 0; fclose(f); }
+			if (fl & 1) {                               /* IFF_UP: Wi-Fi is on */
+				st = 0;
+				snprintf(p, sizeof(p), "/sys/class/net/%s/operstate", ifc);
+				if ((f = fopen(p, "r"))) { if (fgets(line, sizeof(line), f) && !strncmp(line, "up", 2)) st = 1; fclose(f); }
+				if (st == 1 && (f = fopen("/proc/net/wireless", "r"))) {
+					size_t l = strlen(ifc);
+					while (fgets(line, sizeof(line), f)) {
+						char *q = line; double link, level;
+						while (*q == ' ') q++;
+						if (strncmp(q, ifc, l) || q[l] != ':') continue;
+						if (sscanf(q + l + 1, "%*s %lf %lf", &link, &level) == 2)
+							lv = level < 0 ? (level >= -55 ? 3 : level >= -67 ? 2 : level >= -75 ? 1 : 0)
+							               : (link >= 52 ? 3 : link >= 35 ? 2 : link >= 18 ? 1 : 0);   /* link of 70 */
+					}
+					fclose(f);
+				}
+			}
+		}
+	}
+	*lvl = lv;
+	return st;
+}
+static int nzk__bt(void)
+{
+	static double next; static int st = -1; const char *e = getenv("NZK_BT"); double now = nzk__now();
+	if (e) return !strcmp(e, "off") ? -1 : !strcmp(e, "conn") ? 1 : 0;
+	if (now >= next) {
+		DIR *d; struct dirent *de; char p[300], t[32];
+		next = now + 2; st = -1;
+		if ((d = opendir("/sys/class/bluetooth"))) {       /* an adapter: on, unless switched off by rfkill */
+			while ((de = readdir(d))) {
+				if (!strncmp(de->d_name, "hci", 3) && !strchr(de->d_name, ':') && st < 0) st = 0;
+				if (!strncmp(de->d_name, "hci", 3) && strchr(de->d_name, ':')) st = 2;   /* a connection */
+			}
+			closedir(d);
+		}
+		if (st >= 0 && (d = opendir("/sys/class/rfkill"))) {
+			while ((de = readdir(d))) {
+				FILE *f; int ok = 0;
+				snprintf(p, sizeof(p), "/sys/class/rfkill/%s/type", de->d_name);
+				if (de->d_name[0] == '.' || !(f = fopen(p, "r"))) continue;
+				ok = fgets(t, sizeof(t), f) && !strncmp(t, "bluetooth", 9); fclose(f);
+				snprintf(p, sizeof(p), "/sys/class/rfkill/%s/soft", de->d_name);
+				if (ok && nzk__rdl(p) == 1) st = -1;
+				snprintf(p, sizeof(p), "/sys/class/rfkill/%s/hard", de->d_name);
+				if (ok && nzk__rdl(p) == 1) st = -1;
+			}
+			closedir(d);
+		}
+		if (st == 2) st = 1;
+	}
+	return st;
+}
+/* Right end of the title bar: Bluetooth, Wi-Fi, battery, clock (one cell between the
+ * battery's level and the clock).  Returns the x where it starts. */
 static int nzk__status(void)
 {
-	time_t t = time(NULL); struct tm *tm = localtime(&t); int chg, b = nzk__battery(&chg);
-	int x = nzui_w - nzui_cw * 5 - 4, ty = NZK_BAR_TY, by = (NZK_TITLE_H - 8) / 2; const char *clk = getenv("NZK_CLOCK");
-	if (clk) nzui_text(x, ty, NZK_TEXT, "%.5s", clk);
-	else nzui_text(x, ty, NZK_TEXT, "%02d:%02d", tm ? tm->tm_hour : 0, tm ? tm->tm_min : 0);
-	if (b >= 0) {   /* outline, fill proportional to the level */
-		int fill = b * 14 / 100;
-		uint16_t lvl = b <= 15 ? NZK_RED : b <= 35 ? NZK_HI : NZK_GREEN;
-		x -= 23 + 4 * nzui_cw + 13;             /* the icon (18 + 2 pixels), its level as text ("100%") */
+	time_t t = time(NULL); struct tm *tm = localtime(&t); int chg, b = nzk__battery(&chg), lvl, w, bt;
+	int cx = nzui_w - nzui_cw * 5 - 4, x, ty = NZK_BAR_TY, by = (NZK_TITLE_H - 8) / 2, have_font = nzui_font_init() == 0;
+	const char *clk = getenv("NZK_CLOCK");
+	if (clk) nzui_text(cx, ty, NZK_TEXT, "%.5s", clk);
+	else nzui_text(cx, ty, NZK_TEXT, "%02d:%02d", tm ? tm->tm_hour : 0, tm ? tm->tm_min : 0);
+	x = cx - nzui_cw;                               /* one cell of space */
+	if (b >= 0) {   /* the level as text, then the icon: outline, fill proportional to the level */
+		int fill = b * 14 / 100; char pct[16];
+		uint16_t col = b <= 15 ? NZK_RED : b <= 35 ? NZK_HI : NZK_GREEN;
+		snprintf(pct, sizeof(pct), "%d%%", b);
+		x -= nzui_cw * nzui_cells(pct);
+		nzui_text(x, ty, NZK_TEXT, "%s", pct);
+		x -= 3 + 20;
 		nzui_rect(x, by, 18, 8, NZK_TEXT); nzui_rect(x + 18, by + 2, 2, 4, NZK_TEXT);
-		nzui_rect(x + 1, by + 1, 16, 6, NZK_BAR); nzui_rect(x + 2, by + 2, fill, 4, lvl);
+		nzui_rect(x + 1, by + 1, 16, 6, NZK_BAR); nzui_rect(x + 2, by + 2, fill, 4, col);
 		if (chg) {  /* charging: a lightning bolt across the battery, white with a dark edge */
 			static const char *bolt[8] = { "....##.", "...##..", "..##...", ".#####.", "...##..", "..##...", ".##....", "##....." };
 			for (int pass = 0; pass < 2; pass++)
@@ -310,7 +401,20 @@ static int nzk__status(void)
 						else nzui_rect(x + 5 + i, by - 1 + j, 3, 3, NZK_BG);
 					}
 		}
-		nzui_text(x + 23, ty, NZK_TEXT, "%d%%", b);
+		x -= 4;
+	}
+	if (!have_font) return x;                       /* the icons are glyphs of the system font */
+	if ((w = nzk__wifi(&lvl)) >= 0) {
+		static const char *const lv[4] = { "", "", "", "" };
+		x -= nzui_cw;
+		if (w == 0) nzui_textn(x, ty, NZK_MUTED, 1, "");
+		else { nzui_textn(x, ty, NZK_MUTED, 1, ""); nzui_textn(x, ty, NZK_TEXT, 1, lv[lvl & 3]); }
+		x -= 4;
+	}
+	if ((bt = nzk__bt()) >= 0) {
+		x -= nzui_cw;
+		nzui_textn(x, ty, bt ? NZK_TEXT : NZK_MUTED, 1, bt ? "" : "");
+		x -= 4;
 	}
 	return x;
 }
@@ -355,10 +459,57 @@ void nzk_subline(const char *s, int keep_end)
 	int n = s ? nzui_cells(s) : 0;
 	nzk_text(4, NZK_SUB_Y, NZK_MUTED, NZK_COLS - 1, keep_end && n > NZK_COLS - 1 ? nzui_skip_cells(s, n - (NZK_COLS - 1)) : s);
 }
+/* key names <-> key symbols of the system font, for footers */
+static const char *const nzk__keysyms[][2] = {
+	{ "Shift+Tab", "\u21E4" }, { "Enter", "\u21B5" }, { "Esc", "\u238B" }, { "Tab", "\u21E5" },
+	{ "Backspace", "\u232B" }, { "Bksp", "\u232B" }, { "Space", "\u2423" },
+	{ "Up", "\u2191" }, { "Down", "\u2193" }, { "Left", "\u2190" }, { "Right", "\u2192" },
+};
+/* to_sym: a name where a key stands (at the start or after a space or "/", followed by
+ * ":", "/" or " or") becomes its symbol; otherwise every symbol becomes its name. */
+static void nzk__keys(const char *in, char *out, size_t n, int to_sym)
+{
+	size_t o = 0; const char *p = in;
+	if (!n) return;
+	while (*p && o + 1 < n) {
+		const char *rep = NULL; size_t skip = 0;
+		for (size_t k = 0; k < sizeof(nzk__keysyms) / sizeof(nzk__keysyms[0]) && !rep; k++) {
+			const char *from = nzk__keysyms[k][!to_sym], *to = nzk__keysyms[k][to_sym]; size_t l = strlen(from);
+			if (strncmp(p, from, l)) continue;
+			if (to_sym) {
+				char a = p[l];
+				if ((p > in && p[-1] != ' ' && p[-1] != '/') || !(a == ':' || a == '/' || !strncmp(p + l, " or ", 4))) continue;
+			}
+			rep = to; skip = l;
+		}
+		if (rep) { size_t l = strlen(rep); if (o + l >= n) break; memcpy(out + o, rep, l); o += l; p += skip; }
+		else out[o++] = *p++;
+	}
+	out[o] = 0;
+}
 void nzk_footer(const char *hints)
 {
+	char buf[512];
 	nzui_rect(0, NZK_FOOT_Y, nzui_w, NZK_FOOT_H, NZK_FOOT);
-	nzk_text(4, NZK_FOOT_TY, NZK_MUTED, NZK_COLS - 1, nzk__now() < nzk__esc_until ? "Press Esc again to leave" : hints);
+	if (nzk__now() < nzk__esc_until) hints = "Press \u238B again to leave";
+	nzk__keys(hints ? hints : "", buf, sizeof(buf), nzui_font_init() == 0);
+	nzk_text(4, NZK_FOOT_TY, NZK_MUTED, NZK_COLS - 1, buf);
+}
+void nzk_helpline(const char *s, int id)
+{
+	static int last = -1; static double t0; const int cols = NZK_COLS - 1; int len, off = 0;
+	nzui_rect(0, NZK_HELP_Y - 3, nzui_w, 1, NZK_FOOT);
+	if (!s || !*s) return;
+	if (id != last) { last = id; t0 = nzk__now(); }
+	len = nzui_cells(s);
+	if (len > cols) {
+		int span = len - cols + 12;                     /* 4 steps of rest at each end and a little more */
+		off = (int)((nzk__now() - t0) * 4) % span - 4;
+		if (off < 0) off = 0;
+		if (off > len - cols) off = len - cols;
+		nzk_scrolling = 1;
+	}
+	nzk_text(4, NZK_HELP_Y, NZK_MUTED, cols, nzui_skip_cells(s, off));
 }
 
 void nzk_keybar(const char *const *labels, int n)
@@ -468,7 +619,7 @@ int nzk_ask(const char *title, const char *l1, const char *l2, const char *hints
 int nzk_confirm(const char *title, const char *l1, const char *l2, const char *action)
 {
 	static const int k[] = { KEY_ENTER }; char foot[48]; int r;
-	snprintf(foot, sizeof(foot), "Enter:%s  Esc:cancel", action ? action : "yes");
+	snprintf(foot, sizeof(foot), "\u21B5:%s  \u238B:cancel", action ? action : "yes");
 	r = nzk_ask(title, l1, l2, foot, k, 1);
 	return r < 0 ? -1 : r == KEY_ENTER;
 }
@@ -481,7 +632,7 @@ int nzk_pick(const char *title, const char *const *items, int n, int *sel)
 		for (int i = 0; i < rows && l.top + i < n; i++)
 			nzk_row(0, NZK_SUB_Y + i * NZK_ROW_H, nzui_w, l.top + i == l.sel, NZK_TEXT, NULL, items[l.top + i], NULL);
 		nzk_scrollbar(nzui_w - 2, NZK_SUB_Y, rows * NZK_ROW_H, l.top, n, rows);
-		nzk_footer("Enter:choose  Esc:back");
+		nzk_footer("\u21B5:choose  \u238B:back");
 		nzk_end();
 		if ((r = nzk_wait(&ev, nzk_timeout())) < 0) return -1;
 		if (r != 1 || !ev.value) continue;
@@ -516,7 +667,7 @@ int nzk_input(const char *title, const char *prompt, char *buf, size_t size)
 			nzui_text(bx + i * cw, by, NZK_TEXT, "%c", c >= 32 && c < 127 ? c : '?');
 		}
 		nzui_rect(bx + (cur - off) * cw, by + nzui_ch, cw, 2, NZK_HI);  /* cursor: a bar under the cell */
-		nzk_footer("Enter:OK  Esc:cancel");
+		nzk_footer("\u21B5:OK  \u238B:cancel");
 		nzk_end();
 		if ((r = nzk_wait(&ev, nzk_timeout())) < 0) return -1;
 		if (r != 1 || !ev.value) continue;
@@ -556,26 +707,27 @@ int nzk_help(const char *title, const char *right, const char *const *lines, int
 int nzk_options(const char *title, const struct nzk_option *o, int n, int *sel)
 {
 	struct nzk_list l = { n, sel ? *sel : 0, 0 }; struct nzui_event ev; int r, nav;
+	const int y0 = NZK_SUB_Y, rows = (NZK_HELP_Y - 3 - y0) / NZK_ROW_H;   /* 13 */
 	for (;;) {
-		nzk_list_fit(&l, NZK_ROWS);
+		nzk_list_fit(&l, rows);
 		nzk_begin(); nzk_title(title, NULL);
-		if (n > 0 && o[l.sel].help) nzk_subline(o[l.sel].help, 0);
-		for (int i = 0; i < NZK_ROWS && l.top + i < n; i++) {
-			int k = l.top + i, y = NZK_LIST_Y + i * NZK_ROW_H, s = k == l.sel, vl; char v[80] = "";
+		for (int i = 0; i < rows && l.top + i < n; i++) {
+			int k = l.top + i, y = y0 + i * NZK_ROW_H, s = k == l.sel, vl; char v[80] = "";
 			if (o[k].value) o[k].value(k, v, sizeof(v));
 			vl = nzui_cells(v);
 			if (s) nzui_rect(0, y - 1, nzui_w - 3, NZK_ROW_H, NZK_SEL);
 			nzk_text(4, y, s ? NZK_HI : NZK_TEXT, NZK_COLS - 3 - vl, o[k].name);
 			nzk_text(nzui_w - 6 - nzui_cw * vl, y, s ? NZK_HI : NZK_LINK, NZK_COLS - 3, v);
 		}
-		nzk_scrollbar(nzui_w - 2, NZK_LIST_Y, NZK_ROWS * NZK_ROW_H, l.top, n, NZK_ROWS);
-		nzk_footer("Z/C or Enter:change  Esc:back");
+		nzk_scrollbar(nzui_w - 2, y0 - 1, rows * NZK_ROW_H, l.top, n, rows);
+		nzk_helpline(n > 0 ? o[l.sel].help : NULL, l.sel);
+		nzk_footer("Z/C/\u21B5:change  \u238B:back");
 		nzk_end();
 		if (sel) *sel = l.sel;
 		if ((r = nzk_wait(&ev, nzk_timeout())) < 0) return -1;
 		if (r != 1 || !ev.value || n < 1) { if (r == 1 && ev.value == 1 && n < 1) return 0; continue; }
 		nav = nzk_nav(ev.key);
-		if (nav == NZK_NAV_UP || nav == NZK_NAV_DOWN) nzk_list_move(&l, nav, NZK_ROWS);
+		if (nav == NZK_NAV_UP || nav == NZK_NAV_DOWN) nzk_list_move(&l, nav, rows);
 		else if (nav == NZK_NAV_PGUP) { if (o[l.sel].change) o[l.sel].change(l.sel, -1); }
 		else if (nav == NZK_NAV_PGDN || ev.key == KEY_ENTER || ev.key == KEY_SPACE) { if (o[l.sel].change) o[l.sel].change(l.sel, 1); }
 		else if (ev.value == 1 && (ev.key == KEY_ESC || ev.key == KEY_BACKSPACE || ev.key == KEY_O || ev.key == KEY_Q)) return 0;
