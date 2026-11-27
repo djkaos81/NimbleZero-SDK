@@ -1,0 +1,6 @@
+fonts/download/
+fonts/nz-8.nzf
+*-sim
+*.deb
+template/hello
+*.ppm
