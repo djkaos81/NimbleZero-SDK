@@ -10,7 +10,11 @@ own; the title bar holds the app's name only, also on the page of one item; the 
 for the selected entry is the line above the footer. Changed 2026-11-27 (owner): one
 sans-serif system font, all text is Unicode, measures follow the font's cell (section
 Text); footers show keys as symbols (↵ ⇥ ⎋ ...); the title bar shows Bluetooth and Wi-Fi;
-one cell between the battery and the clock.** It writes down what the launcher (v0.1.0)
+one cell between the battery and the clock. Kit fixes 2026-11-27: `nzui_poll` reopens the
+keyboards only when the set of input devices changes (checked at most every 2 s); a path
+line and a list under a tab row (`nzk_subline_at`, `NZK_TAB_SUB_Y`, `NZK_TAB_LIST_Y`,
+`NZK_TAB_ROWS`); `tools/nz-mkdeb` writes the Store's name (`NZ-Title`), `Section` and
+`Description`.** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -121,8 +125,10 @@ Use the names; do not invent numbers for the same purpose.
   on that.
 - **Tab** goes to the next tab and from the last back to the first. The footer says
   `⇥:next`.
-- Under a tab row everything in the body starts 12 pixels lower: a path line at y = 26,
-  the first compact row at y = 26 (36 under a path line), one row less.
+- Under a tab row everything in the body starts 12 pixels lower: a path line at y = 26
+  (`nzk_subline_at(NZK_TAB_SUB_Y, ...)`), the first compact row at y = 26 (36 under a path
+  line: `NZK_TAB_LIST_Y`, `NZK_TAB_ROWS` rows), one row less. `examples/kit-demo.c`,
+  tab Files, shows it.
 
 ## Footer
 

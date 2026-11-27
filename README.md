@@ -15,6 +15,8 @@ For writing native apps for **NimbleZero**, a Linux system for the M5Stack Cardp
 - **`examples/`**: `kit-demo.c` shows every standard screen; `snake.c` is a small game.
 - **`template/`**: a minimal app with a Makefile (`make sim`, `make`, `make deb`).
 - **`tools/nz-mkdeb`**: packages an app as an ordinary `.deb` with a launcher entry.
+  `--title` is the name in the launcher and the Store (`NZ-Title`), `--description` the
+  Store's one-line summary, `--section` the Debian section (default `misc`).
 - **`fonts/`**: the system font. Its sources, the generator, and a script that builds
   `nz-8.nzf`.
 

@@ -64,6 +64,10 @@
 #define NZK_FOOT_TY    (NZK_FOOT_Y + 2)              /* 161: footer text */
 #define NZK_HELP_Y     (NZK_FOOT_Y - NZK_ROW_H)      /* 149: help line for the selected entry, above the footer */
 #define NZK_ROWS       ((nzui_h - NZK_LIST_Y - NZK_FOOT_H - 1) / NZK_ROW_H)           /* 13 */
+/* the same under a tab row (since 2026-11-27) */
+#define NZK_TAB_SUB_Y  (NZK_SUB_Y + NZK_TABS_H)      /* 26: path line under a tab row */
+#define NZK_TAB_LIST_Y (NZK_LIST_Y + NZK_TABS_H)     /* 36: first compact row under a tab row and a path line */
+#define NZK_TAB_ROWS   ((nzui_h - NZK_TAB_LIST_Y - NZK_FOOT_H - 1) / NZK_ROW_H)       /* 12: NZK_ROWS - 1 */
 #define NZK_MENU_ROWS  ((nzui_h - NZK_MENU_Y + 1 - NZK_FOOT_H - 1) / NZK_MENU_ROW_H)  /* 8 */
 
 /* ---- output and input hooks ---- */
@@ -97,6 +101,7 @@ void nzk_tabrow(const char *const *names, int n, int active);
  * that older apps still build. */
 void nzk_tabs(const char *const *names, int n, int active);
 void nzk_subline(const char *s, int keep_end);                  /* keep_end: show the end of a long path */
+void nzk_subline_at(int y, const char *s, int keep_end);        /* the same at y: NZK_TAB_SUB_Y under a tab row */
 /* Key hints: "↵:open  ⇥:next  O:options".  Keys with a symbol in the system font are
  * written with it (↵ Enter, ⎋ Esc, ⇥ Tab, ⇤ Shift+Tab, ⌫ Backspace, ␣ Space, ← ↑ → ↓);
  * a key name ("Enter:open") is shown as its symbol too.  Without the font file the
@@ -454,10 +459,11 @@ void nzk_tabrow(const char *const *names, int n, int active)
 		x += w + 16;
 	}
 }
-void nzk_subline(const char *s, int keep_end)
+void nzk_subline(const char *s, int keep_end) { nzk_subline_at(NZK_SUB_Y, s, keep_end); }
+void nzk_subline_at(int y, const char *s, int keep_end)
 {
 	int n = s ? nzui_cells(s) : 0;
-	nzk_text(4, NZK_SUB_Y, NZK_MUTED, NZK_COLS - 1, keep_end && n > NZK_COLS - 1 ? nzui_skip_cells(s, n - (NZK_COLS - 1)) : s);
+	nzk_text(4, y, NZK_MUTED, NZK_COLS - 1, keep_end && n > NZK_COLS - 1 ? nzui_skip_cells(s, n - (NZK_COLS - 1)) : s);
 }
 /* key names <-> key symbols of the system font, for footers */
 static const char *const nzk__keysyms[][2] = {
