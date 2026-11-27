@@ -61,7 +61,7 @@ static int open_screen(int k)
 	switch (k) {
 	case 0: return nzk_message("Kit demo", "This is a message.", "The second line is grey.");
 	case 1: return nzk_confirm("Kit demo", "Delete notes.txt?", "It cannot be brought back.", "delete") < 0 ? -1 : 0;
-	case 2: return nzk_ask("Kit demo", "notes.txt exists.", "Replace it?", "Enter:replace  S:skip  A:all  Esc:cancel", answer_keys, 3) < 0 ? -1 : 0;
+	case 2: return nzk_ask("Kit demo", "notes.txt exists.", "Replace it?", "Enter:replace S:skip A:all Esc:cancel", answer_keys, 3) < 0 ? -1 : 0;
 	case 3: return nzk_pick("Size", picks, N(picks), &sel) < 0 ? -1 : 0;
 	case 4: return nzk_input("Kit demo", "Your name:", name, sizeof(name)) < 0 ? -1 : 0;
 	case 5: return nzk_options("Options", opts, N(opts), &o);
