@@ -18,8 +18,8 @@ without further effort; `examples/kit-demo.c` shows every standard screen.
 NimbleCommander is the first app built on the kit; Text Editor, Image Viewer and NimbleTerm
 (2026-11-21) are built on it too, see the last section. Since 2026-11-25 (image dev14) the
 list program of the system, `nz-pick`, is built on the kit as well, and with it the
-Store, Options, Services and System update. Not yet brought in line: the launcher, Media
-Player, Snake, Diagnostics, Wi-Fi setup, and the steps of Options that type or print text
+Store, Options, Services and System update; since dev19 the launcher too. Not yet brought
+in line: Media Player, Snake, Diagnostics, Wi-Fi setup, and the steps of Options that type or print text
 on the console (password, erase all data, about, the download of a system update). The kit
 has run in the desktop simulator and the emulator only.
 
@@ -120,7 +120,7 @@ Use the names; do not invent numbers for the same purpose.
   (`NimbleZero  M5Stack  Dependencies`). A tab that does not fit is not drawn; do not rely
   on that.
 - **Tab** goes to the next tab and from the last back to the first. The footer says
-  `Tab:next`.
+  `⇥:next`.
 - Under a tab row everything in the body starts 12 pixels lower: a path line at y = 26,
   the first compact row at y = 26 (36 under a path line), one row less.
 
