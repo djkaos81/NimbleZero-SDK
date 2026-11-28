@@ -16,7 +16,8 @@ line and a list under a tab row (`nzk_subline_at`, `NZK_TAB_SUB_Y`, `NZK_TAB_LIS
 `NZK_TAB_ROWS`); `tools/nz-mkdeb` writes the Store's name (`NZ-Title`), `Section` and
 `Description`. Changed 2026-11-27 (owner): the Cardputer's keyboard repeats held keys
 (from image dev20); `nzk_leave` ignores repeats. Added 2026-11-28 (owner): Print Screen
-(Fn+J) saves a screenshot, system-wide; `nzui_cells(NULL)` returns 0.** It writes down what the launcher (v0.1.0)
+(Fn+J) saves a screenshot, system-wide; `nzui_cells(NULL)` returns 0; `nzk_secret` (input
+shown as `*`, for passwords); Snake example on the kit.** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -216,6 +217,7 @@ Two kinds. A screen uses one of them.
 | Question with several answers | `nzk_ask` | the same, one footer entry per answer: `↵:replace  S:skip  A:all  ⎋:cancel` |
 | Pick one | `nzk_pick` | compact list under the title; `↵:choose  ⎋:back` |
 | Text input | `nzk_input` | prompt, framed field, yellow cursor; `↵:OK  ⎋:cancel` |
+| Password input | `nzk_secret` | the same, typed text shown as `*` |
 | Options | `nzk_options` | compact list: name left, value right in `NZK_LINK`; help for the selected setting above the footer; `Z/C/↵:change  ⎋:back`. Changes apply at once; the app saves them on leaving. |
 | Key overview | `nzk_help` | up to 12 lines of `NZK_TEXT2`; version at the right of the title |
 | Progress | `nzk_progress` | two lines and a yellow bar; footer `⎋:cancel` if it can be cancelled |

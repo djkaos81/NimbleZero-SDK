@@ -136,6 +136,7 @@ int nzk_ask(const char *title, const char *l1, const char *l2, const char *hints
 /* Pick one of a short list (compact rows): 1 chosen (*sel), 0 back. */
 int nzk_pick(const char *title, const char *const *items, int n, int *sel);
 int nzk_input(const char *title, const char *prompt, char *buf, size_t size);              /* 1 Enter, 0 Esc */
+int nzk_secret(const char *title, const char *prompt, char *buf, size_t size);             /* the same, typed text shown as * */
 int nzk_help(const char *title, const char *right, const char *const *lines, int n);       /* 0 */
 struct nzk_option {
 	const char *name, *help;
@@ -664,6 +665,11 @@ void nzk_progress(const char *title, const char *l1, const char *l2, int permill
 	nzk_footer(hints ? hints : "");
 	nzk_end();
 }
+static int nzk__hide;
+int nzk_secret(const char *title, const char *prompt, char *buf, size_t size)
+{
+	int r; nzk__hide = 1; r = nzk_input(title, prompt, buf, size); nzk__hide = 0; return r;
+}
 int nzk_input(const char *title, const char *prompt, char *buf, size_t size)
 {
 	struct nzui_event ev; int r, len = (int)strlen(buf), cur = len, ch; const int vis = NZK_COLS - 4;
@@ -674,7 +680,7 @@ int nzk_input(const char *title, const char *prompt, char *buf, size_t size)
 		nzui_rect(bx - 4, by - 4, vis * cw + 8, nzui_ch + 8, NZK_MUTED); nzui_rect(bx - 3, by - 3, vis * cw + 6, nzui_ch + 6, NZK_BG);
 		for (int i = 0; i < vis && off + i < len; i++) {        /* typed text is ASCII: one cell per byte */
 			unsigned char c = (unsigned char)buf[off + i];
-			nzui_text(bx + i * cw, by, NZK_TEXT, "%c", c >= 32 && c < 127 ? c : '?');
+			nzui_text(bx + i * cw, by, NZK_TEXT, "%c", nzk__hide ? '*' : c >= 32 && c < 127 ? c : '?');
 		}
 		nzui_rect(bx + (cur - off) * cw, by + nzui_ch, cw, 2, NZK_HI);  /* cursor: a bar under the cell */
 		nzk_footer("\u21B5:OK  \u238B:cancel");
