@@ -44,11 +44,15 @@ is not newer, for example Debian 13's `gcc-aarch64-linux-gnu` or Ubuntu 24.04's:
 ```sh
 cd template && make CROSS_COMPILE=aarch64-linux-gnu-
 make deb                                   # hello_1.0_arm64.deb
-scp hello_1.0_arm64.deb root@cardputerzero:/tmp/ && ssh root@cardputerzero dpkg -i /tmp/hello_1.0_arm64.deb
+scp hello_1.0_arm64.deb zero@<address>:/tmp/ && ssh -t zero@<address> sudo dpkg -i /tmp/hello_1.0_arm64.deb
 ```
 
-An app is installed to `/opt/<name>/` and gets a `/usr/share/applications/<name>.desktop`.
-The launcher shows it.
+The device's user is `zero` (root cannot log in); its address is in Options > About and
+Services. An app is installed to `/opt/<name>/` and gets a
+`/usr/share/applications/<name>.desktop`. The launcher shows it.
+
+Screenshots on the device: Print Screen (Fn+J) in any app, or `nz-screenshot` over SSH;
+the PNG files are in `/home/zero/Screenshots/` (from image dev23).
 
 ## Using the kit in your app
 

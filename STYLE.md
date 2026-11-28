@@ -15,7 +15,8 @@ keyboards only when the set of input devices changes (checked at most every 2 s)
 line and a list under a tab row (`nzk_subline_at`, `NZK_TAB_SUB_Y`, `NZK_TAB_LIST_Y`,
 `NZK_TAB_ROWS`); `tools/nz-mkdeb` writes the Store's name (`NZ-Title`), `Section` and
 `Description`. Changed 2026-11-27 (owner): the Cardputer's keyboard repeats held keys
-(from image dev20); `nzk_leave` ignores repeats.** It writes down what the launcher (v0.1.0)
+(from image dev20); `nzk_leave` ignores repeats. Added 2026-11-28 (owner): Print Screen
+(Fn+J) saves a screenshot, system-wide; `nzui_cells(NULL)` returns 0.** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -191,6 +192,7 @@ Two kinds. A screen uses one of them.
 | H | key overview |
 | R | read again (refresh) |
 | Space | toggle or pause |
+| Print Screen (Fn+J) | screenshot: the system saves the screen to `~/Screenshots/` (from image dev23). Apps never use this key. |
 
 - F, X, Z and C carry the arrow legends on the Cardputer and work without Fn. Wherever text
   is typed they are letters and nothing else; such a screen moves with the real arrow keys (Fn).
@@ -200,7 +202,10 @@ Two kinds. A screen uses one of them.
   keyboard repeats like a PC's (from image dev20: after 250 ms, about 30 times a second);
   a repeat arrives as an event with value 2. Act on value 1 only for anything but moving
   (`nzk_leave`, the kit's questions and `nz-pick` already do).
-- Ctrl+Alt+Backspace belongs to the launcher (it ends the app).
+- Ctrl+Alt+Backspace belongs to the launcher (it ends the app). So does Print Screen
+  (`KEY_SYSRQ`; Fn+J on the Cardputer, PrtSc on a USB keyboard): the launcher saves the
+  framebuffer as a PNG and blinks the backlight once. A picture on a hardware plane of
+  its own (GPU-decoded video) is not in it. From a shell: `nz-screenshot [FILE]`.
 
 ## Standard screens
 

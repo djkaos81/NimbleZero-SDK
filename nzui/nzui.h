@@ -189,6 +189,7 @@ static int nzui__form_of(const char *s)
 int nzui_cells_n(const char *s, int nbytes)
 {
 	const char *e = s + nbytes; int n = 0, form;
+	if (!s) return 0;
 	nzui_font_init(); form = nzui__form_of(s);
 	while (*s && s < e) n += nzui__cells(nzui_utf8(&s), form);
 	return n;
