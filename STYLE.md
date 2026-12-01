@@ -17,7 +17,10 @@ line and a list under a tab row (`nzk_subline_at`, `NZK_TAB_SUB_Y`, `NZK_TAB_LIS
 `Description`. Changed 2026-11-27 (owner): the Cardputer's keyboard repeats held keys
 (from image dev20); `nzk_leave` ignores repeats. Added 2026-11-28 (owner): Print Screen
 (Fn+J) saves a screenshot, system-wide; `nzui_cells(NULL)` returns 0; `nzk_secret` (input
-shown as `*`, for passwords); Snake example on the kit.** It writes down what the launcher (v0.1.0)
+shown as `*`, for passwords); Snake example on the kit. Changed 2026-11-30 (owner): the Wi-Fi and Bluetooth icons are
+drawn by the kit as larger pixel icons (no longer font glyphs), dim when on but not
+connected; the Bluetooth rune turns orange while an audio device is connected
+(`NZK_ORANGE`, `NZK_BAR_DIM`, `NZK_BT=audio`).** It writes down what the launcher (v0.1.0)
 and the Media Player (0.1.1) already do, with the owner's decisions where the two differed.
 The same rules as code: `nzui/nzui_kit.h`. An app that uses the kit follows this guide
 without further effort; `examples/kit-demo.c` shows every standard screen.
@@ -71,9 +74,10 @@ Decided 2026-11-27 (owner), in images from dev18:
 - **Key symbols:** the font has our own symbols for keys: ↵ Enter, ⇥ Tab, ⇤ Shift+Tab,
   ⌫ Backspace, ⎋ Esc, ␣ Space, ⇧ Shift, ⌃ Ctrl, ⌥ Opt, ⇞ ⇟ Page up/down, and the
   arrows ← ↑ → ↓. Footers use them (section Footer). Letter keys stay letters.
-- **Status icons** (Private Use Area of the font, for the title bar): Wi-Fi U+E010 (on,
-  not connected) and U+E011-E014 (connected, signal weak to excellent); Bluetooth U+E020
-  (on) and U+E021 (connected). Drawn by the kit; see Title bar.
+- **Status icons** (Private Use Area of the font): Wi-Fi U+E010 (on, not connected) and
+  U+E011-E014 (connected, signal weak to excellent); Bluetooth U+E020 (on) and U+E021
+  (connected). The title bar no longer uses them (since 2026-11-30 the kit draws its own,
+  larger icons; see Title bar); they stay in the font for text.
 
 ## Colours
 
@@ -93,6 +97,8 @@ Use the names; do not invent numbers for the same purpose.
 | `NZK_LINK` | 120,190,255 | folders, values of settings, headings in a list |
 | `NZK_RED` | 230,60,60 | errors, battery up to 15 % |
 | `NZK_GREEN` | 90,220,110 | success, battery above 35 % |
+| `NZK_ORANGE` | 255,150,40 | title bar: Bluetooth with an audio device connected |
+| `NZK_BAR_DIM` | 110,135,200 | title bar: Wi-Fi or Bluetooth on but not connected; Wi-Fi arcs above the signal |
 
 ## Title bar
 
@@ -109,11 +115,15 @@ Use the names; do not invent numbers for the same purpose.
   - Battery: its level in per cent, one cell left of the clock; left of that the icon, an
     outline with a fill in proportion. While charging, a lightning bolt crosses the
     outline. No fuel gauge: no battery.
+  - The Wi-Fi and Bluetooth icons are pixel icons 9 pixels high (13 and 6 wide), centred
+    in the bar; with a larger system font they grow by whole steps (a 16-pixel cell: twice).
   - Wi-Fi, 4 pixels left of the battery: **not shown when Wi-Fi is off**. On but not
-    connected: a grey fan with an x. Connected: the fan with its signal, weak to excellent,
-    as white arcs over grey ones (0 to 3 arcs above the dot).
+    connected: the whole fan dim (`NZK_BAR_DIM`). Connected: the dot and the arcs up to the
+    signal in white, the rest dim (0 to 3 arcs).
   - Bluetooth, 4 pixels further left: **not shown when Bluetooth is off** (or there is no
-    adapter). On: the rune in grey. Connected: the rune in white with a dot at each side.
+    adapter). On: the rune dim. Connected: white. **An audio device (headphones, a
+    speaker) connected: orange** (`NZK_ORANGE`); the system marks this with
+    `/run/nz/bt-audio`.
 - An app may put one short text (a version, a count) left of these.
 
 ## Tabs
